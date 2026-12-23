@@ -297,6 +297,18 @@ $("bell").addEventListener("click",async()=>{
   if(inApp)return pmsg("카카오톡·네이버 같은 앱 안의 브라우저에서는 알림을 켤 수 없어요. 오른쪽 위 메뉴 → '다른 브라우저로 열기'로 크롬(아이폰은 사파리)에서 열어 주세요."+pstate());
   if(isIOS&&!installed)return pmsg("아이폰은 사파리 공유 버튼 → '홈 화면에 추가'로 설치한 뒤, 홈 화면의 '채용 공고' 아이콘으로 열어서 눌러 주세요 (iOS 16.4 이상)."+pstate());
   if(!canPush)return pmsg("이 브라우저는 웹 알림을 지원하지 않아요. 크롬(아이폰은 홈 화면에 설치한 앱)에서 열어 주세요."+pstate());
+  if(perm()==="default"){   // 허용 창은 누른 즉시(다른 기다림 없이) 띄워야 삼성 인터넷 등에서도 뜸
+    pmsg("화면에 뜨는 알림 허용 창에서 '허용'을 눌러 주세요.");
+    let r="default";
+    try{r=await Notification.requestPermission()}catch(e){r=await new Promise(res=>{try{Notification.requestPermission(res)}catch(_){res("default")}})}
+    bellUpdate();
+    if(r==="denied")return pmsg("알림을 차단하셨어요. 브라우저 설정에서 이 사이트 알림을 '허용'으로 바꾼 뒤 다시 눌러 주세요."+pstate());
+    if(r!=="granted"){
+      const app=browser==="삼성 인터넷"?"삼성 인터넷":browser==="크롬"?"Chrome":"이 브라우저";
+      return pmsg(`알림 허용 창이 뜨지 않았어요. 휴대폰 설정 → 애플리케이션 → ${app} → 알림을 켠 뒤 다시 눌러 주세요.`+
+        (browser==="삼성 인터넷"?" 그래도 안 되면 삼성 인터넷 메뉴 → 설정 → 사이트 및 다운로드 → 사이트 알림에서 이 사이트가 차단돼 있지 않은지 확인하거나, 크롬에서 열어 설치해 주세요.":"")+pstate());
+    }
+  }
   if(!OS){pmsg((osErr?"알림 기능을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.":"알림 기능을 불러오는 중이에요. 몇 초 뒤 다시 눌러 주세요.")+pstate());return}
   const ps=OS.User.PushSubscription;
   try{
