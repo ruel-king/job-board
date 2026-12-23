@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>기계 채용 보드</title>
+<title>채용 공고</title>
 <meta name="description" content="기계공학·메카트로닉스 신입·채용연계형 인턴 공고 보드. 매일 오후 5시쯤 갱신.">
 <meta name="theme-color" content="#d9480f">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="채용 보드">
+<meta name="apple-mobile-web-app-title" content="채용 공고">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -107,7 +107,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 </head>
 <body>
 <header><div class="wrap">
-  <div class="top"><div><h1>기계 채용 보드</h1><div class="upd" id="upd">불러오는 중…</div></div><div class="acts"><button id="bell" class="pill" hidden>🔔 알림 받기</button><button id="inst" class="pill" hidden>앱 설치</button></div></div>
+  <div class="top"><div><h1>채용 공고</h1><div class="upd" id="upd">불러오는 중…</div></div><div class="acts"><button id="bell" class="pill" hidden>🔔 알림 받기</button><button id="inst" class="pill" hidden>앱 설치</button></div></div>
   <div class="hint" id="ios" hidden><span>홈 화면에 설치: Safari 아래쪽 공유 버튼 → <b>홈 화면에 추가</b></span><button id="iosx" aria-label="안내 닫기">✕</button></div>
   <div class="hint" id="pmsg" hidden role="status"><span id="ptxt"></span><button id="pmsgx" aria-label="안내 닫기">✕</button></div>
   <div class="tabs" id="tabs"></div>
@@ -295,7 +295,7 @@ function bellUpdate(){
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 $("bell").addEventListener("click",async()=>{
   if(inApp)return pmsg("카카오톡·네이버 같은 앱 안의 브라우저에서는 알림을 켤 수 없어요. 오른쪽 위 메뉴 → '다른 브라우저로 열기'로 크롬(아이폰은 사파리)에서 열어 주세요."+pstate());
-  if(isIOS&&!installed)return pmsg("아이폰은 사파리 공유 버튼 → '홈 화면에 추가'로 설치한 뒤, 홈 화면의 '기계 채용 보드' 아이콘으로 열어서 눌러 주세요 (iOS 16.4 이상)."+pstate());
+  if(isIOS&&!installed)return pmsg("아이폰은 사파리 공유 버튼 → '홈 화면에 추가'로 설치한 뒤, 홈 화면의 '채용 공고' 아이콘으로 열어서 눌러 주세요 (iOS 16.4 이상)."+pstate());
   if(!canPush)return pmsg("이 브라우저는 웹 알림을 지원하지 않아요. 크롬(아이폰은 홈 화면에 설치한 앱)에서 열어 주세요."+pstate());
   if(!OS){pmsg((osErr?"알림 기능을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.":"알림 기능을 불러오는 중이에요. 몇 초 뒤 다시 눌러 주세요.")+pstate());return}
   const ps=OS.User.PushSubscription;
@@ -322,7 +322,7 @@ if(canPush&&!inApp&&!(isIOS&&!installed)){
       const base=new URL("push/onesignal/",location.href).pathname;
       await OneSignal.init({appId:OS_APP,path:base,serviceWorkerPath:"OneSignalSDKWorker.js",serviceWorkerParam:{scope:base},
         serviceWorkerOverrideForTypical:true,notifyButton:{enable:false},
-        welcomeNotification:{title:"기계 채용 보드",message:"알림을 켰어요. 매일 오후 5시쯤 새 공고 소식을 보내드려요."}});
+        welcomeNotification:{title:"채용 공고",message:"알림을 켰어요. 매일 오후 5시쯤 새 공고 소식을 보내드려요."}});
       if(!OneSignal.Notifications.isPushSupported()){osErr="이 브라우저는 푸시 미지원";return}
       OS=OneSignal;bellUpdate();
       OneSignal.User.PushSubscription.addEventListener("change",bellUpdate);

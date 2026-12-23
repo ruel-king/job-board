@@ -1,6 +1,6 @@
 {
-  "name": "기계 채용 보드",
-  "short_name": "채용 보드",
+  "name": "채용 공고",
+  "short_name": "채용 공고",
   "description": "기계공학·메카트로닉스 신입·채용연계형 인턴 공고 보드",
   "lang": "ko",
   "start_url": "./",

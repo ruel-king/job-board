@@ -1,5 +1,5 @@
 // 오프라인에서도 마지막으로 받은 공고를 볼 수 있게 하는 서비스 워커
-const C = "board-v1";
+const C = "board-v2";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "data.json"];
 self.addEventListener("install", e => e.waitUntil(caches.open(C).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(
