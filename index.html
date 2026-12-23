@@ -262,34 +262,50 @@ if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!navigator.standalone&&!hid)$(
 $("iosx").addEventListener("click",()=>{$("ios").hidden=true;try{localStorage.setItem("iosHint","x")}catch(e){}});
 // 알림 받기 (OneSignal 웹 푸시). 매일 수집이 끝나면 구독자 전체에게 요약 알림을 보냄
 const OS_APP="325674e4-f54f-4a63-92a4-535477cff291";
-const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const UA=navigator.userAgent;
+const isIOS=/iphone|ipad|ipod/i.test(UA)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const installed=navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
+const inApp=/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|everytimeApp|DaumApps/i.test(UA);
+const canPush="serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+const browser=/SamsungBrowser/.test(UA)?"삼성 인터넷":/Whale/.test(UA)?"웨일":/EdgA?\//.test(UA)?"엣지":/CriOS|Chrome/.test(UA)?"크롬":/Safari/.test(UA)?"사파리":"기타";
 function pmsg(t){$("ptxt").textContent=t;$("pmsg").hidden=!t}
 $("pmsgx").addEventListener("click",()=>pmsg(""));
 function bellText(t,on){const b=$("bell");b.textContent=t;b.classList.toggle("on",!!on);b.setAttribute("aria-pressed",on?"true":"false");b.hidden=false}
-let OS=null;
+let OS=null,osErr="",osLoading=false;
+function perm(){try{return Notification.permission}catch(e){return "없음"}}
+function pstate(){   // 사용자가 캡처해 보내면 원인을 알 수 있게 짧은 상태 줄
+  const id=OS&&OS.User.PushSubscription.id;
+  return ` (상태: ${isIOS?"아이폰":"기타 기기"}·${browser}${installed?"·설치 앱":""}${inApp?"·앱 안 브라우저":""} · 권한 ${perm()} · 등록 ${id?"됨":"안 됨"}${osErr?" · 오류 "+osErr:""})`}
 function bellUpdate(){
-  if(!OS)return;
+  if(!OS){bellText("🔔 알림 받기");return}
   const ps=OS.User.PushSubscription;
-  if(ps.optedIn)bellText("🔔 알림 켜짐",true);
-  else if(OS.Notifications.permissionNative==="denied")bellText("🔕 알림 차단됨");
+  if(ps.optedIn&&ps.id)bellText("🔔 알림 켜짐",true);
+  else if(perm()==="denied")bellText("🔕 알림 차단됨");
   else bellText("🔔 알림 받기");
 }
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 $("bell").addEventListener("click",async()=>{
-  if(!OS){
-    if(isIOS&&!installed)pmsg("아이폰은 먼저 Safari 공유 버튼 → 홈 화면에 추가로 설치한 뒤, 설치한 앱에서 알림을 켤 수 있어요 (iOS 16.4 이상).");
-    else pmsg("이 브라우저에서는 알림을 켤 수 없어요. 크롬이나 사파리 최신 버전에서 열어 주세요.");
-    return}
+  if(inApp)return pmsg("카카오톡·네이버 같은 앱 안의 브라우저에서는 알림을 켤 수 없어요. 오른쪽 위 메뉴 → '다른 브라우저로 열기'로 크롬(아이폰은 사파리)에서 열어 주세요."+pstate());
+  if(isIOS&&!installed)return pmsg("아이폰은 사파리 공유 버튼 → '홈 화면에 추가'로 설치한 뒤, 홈 화면의 '기계 채용 보드' 아이콘으로 열어서 눌러 주세요 (iOS 16.4 이상)."+pstate());
+  if(!canPush)return pmsg("이 브라우저는 웹 알림을 지원하지 않아요. 크롬(아이폰은 홈 화면에 설치한 앱)에서 열어 주세요."+pstate());
+  if(!OS){pmsg((osErr?"알림 기능을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.":"알림 기능을 불러오는 중이에요. 몇 초 뒤 다시 눌러 주세요.")+pstate());return}
   const ps=OS.User.PushSubscription;
   try{
-    if(ps.optedIn){if(confirm("새 공고 알림을 끌까요?")){await ps.optOut();pmsg("알림을 껐어요.")}}
-    else if(OS.Notifications.permissionNative==="denied")pmsg("브라우저 설정에서 이 사이트의 알림을 '허용'으로 바꾼 뒤 다시 눌러 주세요.");
-    else{await ps.optIn();if(ps.optedIn)pmsg("알림을 켰어요. 매일 오후 5시쯤 새 공고 소식을 보내드려요.")}
-  }catch(e){pmsg("알림 설정 중 문제가 생겼어요. 잠시 뒤 다시 눌러 주세요.")}
+    if(ps.optedIn&&ps.id){if(confirm("새 공고 알림을 끌까요?")){await ps.optOut();pmsg("알림을 껐어요.")}}
+    else if(perm()==="denied")pmsg("이 사이트 알림이 차단돼 있어요. 주소창 왼쪽 아이콘(또는 브라우저 설정) → 사이트 설정 → 알림을 '허용'으로 바꾼 뒤 다시 눌러 주세요."+pstate());
+    else{
+      pmsg("알림을 켜는 중…");
+      await ps.optIn();
+      for(let i=0;i<20&&!(ps.optedIn&&ps.id);i++)await sleep(500);   // 등록이 끝날 때까지 최대 10초 기다림
+      if(ps.optedIn&&ps.id)pmsg("알림을 켰어요. 매일 오후 5시쯤 새 공고 소식을 보내드려요.");
+      else if(perm()==="denied")pmsg("알림을 차단하셨어요. 브라우저 설정에서 이 사이트 알림을 '허용'으로 바꾼 뒤 다시 눌러 주세요."+pstate());
+      else pmsg("알림 등록이 끝나지 않았어요. 새로고침한 뒤 다시 눌러 주세요."+pstate());
+    }
+  }catch(e){osErr=String(e&&e.message||e).slice(0,60);pmsg("알림 설정 중 문제가 생겼어요."+pstate())}
   bellUpdate();
 });
-if(isIOS&&!installed){bellText("🔔 알림 받기")}   // 아이폰 Safari: 설치 안내만
-else if("serviceWorker" in navigator&&"PushManager" in window){
+bellText("🔔 알림 받기");
+if(canPush&&!inApp&&!(isIOS&&!installed)){
   window.OneSignalDeferred=window.OneSignalDeferred||[];
   OneSignalDeferred.push(async OneSignal=>{
     try{
@@ -297,13 +313,14 @@ else if("serviceWorker" in navigator&&"PushManager" in window){
       await OneSignal.init({appId:OS_APP,path:base,serviceWorkerPath:"OneSignalSDKWorker.js",serviceWorkerParam:{scope:base},
         serviceWorkerOverrideForTypical:true,notifyButton:{enable:false},
         welcomeNotification:{title:"기계 채용 보드",message:"알림을 켰어요. 매일 오후 5시쯤 새 공고 소식을 보내드려요."}});
-      if(!OneSignal.Notifications.isPushSupported())return;
+      if(!OneSignal.Notifications.isPushSupported()){osErr="이 브라우저는 푸시 미지원";return}
       OS=OneSignal;bellUpdate();
       OneSignal.User.PushSubscription.addEventListener("change",bellUpdate);
       OneSignal.Notifications.addEventListener("permissionChange",bellUpdate);
-    }catch(e){console.warn("OneSignal",e)}
+    }catch(e){osErr=String(e&&e.message||e).slice(0,60);console.warn("OneSignal",e)}
   });
-  const sc=document.createElement("script");sc.src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";sc.defer=true;document.head.appendChild(sc);
+  const sc=document.createElement("script");sc.src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";sc.defer=true;
+  sc.onerror=()=>{osErr="알림 스크립트를 받지 못함"};document.head.appendChild(sc);
 }
 }
 </script>
